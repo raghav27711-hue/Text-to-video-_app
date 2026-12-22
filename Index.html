@@ -1,1929 +1,551 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#050406" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#050406">
   <title>Storm Breaker Studio — Text-to-Video AI</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-base: #050406;
-      --surface-1: rgba(14, 13, 18, 0.88);
-      --surface-2: rgba(10, 9, 14, 0.92);
-      --surface-input: rgba(7, 7, 11, 0.94);
-      --ink-black: #000000;
-      --rim-inner: rgba(255, 255, 255, 0.08);
-      --rim-soft: rgba(255, 255, 255, 0.05);
-      --text-primary: #f5f4f8;
-      --text-secondary: #a19cab;
-      --text-muted: #726c7c;
-      --accent: #7c6cff;
-      --accent-soft: #a599ff;
-      --accent-bg: rgba(124, 108, 255, 0.16);
-      --accent-border: rgba(146, 132, 255, 0.52);
-      --crimson-glow: rgba(152, 16, 30, 0.52);
-      --crimson-deep: rgba(88, 9, 20, 0.62);
-      --danger: #f0526a;
-      --shadow-card: 0 0 0 1px #000, 0 16px 38px rgba(0, 0, 0, 0.82), inset 0 1px 0 var(--rim-inner);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      min-height: 100%;
-      background-color: var(--bg-base);
-      color: var(--text-primary);
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    /* Atmospheric red backdrop — zero gold */
-    .bg-atmosphere {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      background:
-        radial-gradient(62% 44% at 14% 24%, rgba(168, 22, 34, 0.42) 0%, rgba(92, 10, 20, 0.18) 46%, transparent 78%),
-        radial-gradient(58% 42% at 88% 18%, rgba(132, 14, 28, 0.36) 0%, rgba(64, 8, 18, 0.14) 50%, transparent 78%),
-        radial-gradient(65% 38% at 50% 82%, rgba(96, 14, 34, 0.24) 0%, rgba(36, 16, 48, 0.18) 45%, transparent 80%),
-        linear-gradient(180deg, #060407 0%, #090509 48%, #040306 100%);
-    }
-
-    /* Subtle dark grain feel */
-    .bg-vignette {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      background: radial-gradient(circle at 50% 35%, transparent 45%, rgba(0, 0, 0, 0.68) 100%);
-    }
-
-    .app-shell {
-      position: relative;
-      z-index: 1;
-      max-width: 440px;
-      min-height: 100dvh;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      padding-bottom: calc(96px + env(safe-area-inset-bottom));
-    }
-
-    /* Top header */
-    .top-header {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: calc(12px + env(safe-area-inset-top)) 14px 12px;
-      background: rgba(8, 7, 11, 0.84);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border-bottom: 2px solid var(--ink-black);
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.72), inset 0 -1px 0 var(--rim-soft);
-    }
-
-    .icon-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      border: 2px solid var(--ink-black);
-      background: rgba(20, 18, 25, 0.92);
-      color: var(--text-primary);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), inset 0 1px 0 var(--rim-inner);
-      transition: transform 0.14s ease, background 0.18s ease;
-    }
-
-    .icon-btn:active {
-      transform: scale(0.94);
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .brand-bolt {
-      width: 24px;
-      height: 24px;
-      flex-shrink: 0;
-      filter: drop-shadow(0 0 8px rgba(124, 108, 255, 0.7));
-    }
-
-    .brand-text {
-      display: flex;
-      flex-direction: column;
-      line-height: 1.1;
-      text-align: center;
-    }
-
-    .brand-title {
-      font-size: 12.5px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: #ffffff;
-      white-space: nowrap;
-    }
-
-    .brand-sub {
-      font-size: 10px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      margin-top: 2px;
-      letter-spacing: 0.02em;
-    }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 9px;
-      border-radius: 999px;
-      border: 2px solid var(--ink-black);
-      background: rgba(18, 16, 24, 0.94);
-      color: var(--text-primary);
-      font-size: 10.5px;
-      font-weight: 600;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65), inset 0 1px 0 var(--rim-inner);
-      white-space: nowrap;
-    }
-
-    .status-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--accent-soft);
-      box-shadow: 0 0 8px rgba(165, 153, 255, 0.85);
-    }
-
-    .status-dot.busy {
-      background: #f59e0b;
-      animation: pulse 1s ease-in-out infinite;
-    }
-
-    .avatar {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      border: 2px solid var(--ink-black);
-      background: linear-gradient(145deg, #27203d 0%, #14121d 100%);
-      color: #dcd6ff;
-      font-size: 12px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 0 0 1px rgba(124, 108, 255, 0.35), 0 4px 12px rgba(0, 0, 0, 0.7);
-    }
-
-    /* Views */
-    .view {
-      display: none;
-      position: relative;
-      padding: 0 14px;
-    }
-
-    .view.active {
-      display: block;
-    }
-
-    /* Soft overhead spotlight cone */
-    .stage-wrapper {
-      position: relative;
-      display: flex;
-      justify-content: center;
-      padding: 46px 0 22px;
-      overflow: hidden;
-    }
-
-    .spotlight-source {
-      position: absolute;
-      top: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 96px;
-      height: 6px;
-      border-radius: 0 0 999px 999px;
-      background: linear-gradient(90deg, transparent, rgba(235, 228, 240, 0.65), transparent);
-      filter: blur(2px);
-      pointer-events: none;
-      z-index: 2;
-    }
-
-    .spotlight-cone {
-      position: absolute;
-      top: -2px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 320px;
-      height: 280px;
-      pointer-events: none;
-      z-index: 0;
-      background:
-        radial-gradient(65% 85% at 50% 0%, rgba(230, 220, 232, 0.22) 0%, rgba(190, 170, 185, 0.08) 42%, transparent 78%),
-        linear-gradient(180deg, rgba(225, 215, 228, 0.14) 0%, rgba(200, 185, 200, 0.05) 55%, transparent 100%);
-      clip-path: polygon(39% 0%, 61% 0%, 94% 100%, 6% 100%);
-      filter: blur(9px);
-    }
-
-    .spotlight-motes {
-      position: absolute;
-      top: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 210px;
-      height: 120px;
-      pointer-events: none;
-      z-index: 1;
-      opacity: 0.4;
-      background-image:
-        radial-gradient(1px 1px at 38% 18%, #fff 80%, transparent 100%),
-        radial-gradient(1.2px 1.2px at 54% 10%, #e9e4f5 80%, transparent 100%),
-        radial-gradient(1px 1px at 62% 36%, #fff 80%, transparent 100%),
-        radial-gradient(1px 1px at 44% 48%, #d7cfeb 80%, transparent 100%),
-        radial-gradient(1px 1px at 28% 58%, #fff 80%, transparent 100%),
-        radial-gradient(1px 1px at 72% 24%, #f4dce0 80%, transparent 100%);
-    }
-
-    /* Single centered video card with prominent black outer border */
-    .video-stage {
-      position: relative;
-      z-index: 2;
-      width: 218px;
-      aspect-ratio: 9 / 12.2;
-      border-radius: 18px;
-      overflow: hidden;
-      border: 3.5px solid var(--ink-black);
-      background: #07060a;
-      box-shadow:
-        0 0 0 1px #000000,
-        0 0 38px rgba(152, 16, 30, 0.25),
-        0 24px 52px rgba(0, 0, 0, 0.92),
-        inset 0 1px 0 rgba(255, 255, 255, 0.14);
-      transition: width 0.28s ease, aspect-ratio 0.28s ease;
-    }
-
-    .video-stage.ratio-16-9 {
-      width: 100%;
-      aspect-ratio: 16 / 9;
-    }
-
-    .video-stage.ratio-1-1 {
-      width: 248px;
-      aspect-ratio: 1 / 1;
-    }
-
-    .video-stage video {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: none;
-      background: #000;
-    }
-
-    .video-stage.has-video video {
-      display: block;
-    }
-
-    .video-stage.has-video .preview-art {
-      display: none;
-    }
-
-    /* Crisp built-in futuristic scene backdrop (no broken external links) */
-    .preview-art {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      background:
-        radial-gradient(60% 45% at 50% 44%, rgba(255, 118, 86, 0.42) 0%, rgba(168, 42, 74, 0.26) 44%, transparent 78%),
-        linear-gradient(180deg, #16182c 0%, #2d1f42 36%, #592642 54%, #181326 68%, #0a0912 100%);
-    }
-
-    .preview-art svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    .video-top-badges {
-      position: absolute;
-      top: 9px;
-      left: 9px;
-      right: 9px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      z-index: 4;
-      pointer-events: none;
-    }
-
-    .glass-badge {
-      padding: 4px 8px;
-      border-radius: 999px;
-      border: 1.5px solid var(--ink-black);
-      background: rgba(10, 9, 14, 0.72);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      font-size: 9.5px;
-      font-weight: 600;
-      color: #f3f1f8;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
-      white-space: nowrap;
-    }
-
-    .center-play-btn {
-      position: absolute;
-      top: 47%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 50px;
-      height: 50px;
-      border-radius: 50%;
-      border: 2px solid var(--ink-black);
-      background: rgba(20, 18, 28, 0.56);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      z-index: 5;
-      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28), 0 10px 26px rgba(0, 0, 0, 0.72);
-      transition: transform 0.16s ease, background 0.18s ease, opacity 0.2s ease;
-    }
-
-    .center-play-btn:active {
-      transform: translate(-50%, -50%) scale(0.92);
-    }
-
-    .video-stage.is-playing .center-play-btn {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .video-overlay-meta {
-      position: absolute;
-      left: 8px;
-      right: 8px;
-      bottom: 8px;
-      padding: 8px 10px;
-      border-radius: 12px;
-      border: 1.5px solid var(--ink-black);
-      background: rgba(8, 7, 12, 0.74);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      z-index: 4;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    }
-
-    .overlay-title {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: #fff;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .overlay-sub {
-      font-size: 9.5px;
-      color: var(--text-secondary);
-      margin-top: 2px;
-    }
-
-    /* Generating overlay inside stage */
-    .gen-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 6;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 16px;
-      text-align: center;
-      background: rgba(5, 4, 8, 0.84);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-
-    .gen-overlay.active {
-      display: flex;
-    }
-
-    .spinner {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: 3px solid rgba(255, 255, 255, 0.14);
-      border-top-color: var(--accent-soft);
-      animation: spin 0.85s linear infinite;
-    }
-
-    .gen-overlay span {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    /* Playback & action bar */
-    .player-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 16px;
-      border: 2.5px solid var(--ink-black);
-      background: var(--surface-1);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      box-shadow: var(--shadow-card);
-      margin-bottom: 14px;
-    }
-
-    .scrubber-col {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      min-width: 112px;
-      flex: 1;
-    }
-
-    .transport-row {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-    }
-
-    .mini-ctrl {
-      width: 24px;
-      height: 24px;
-      border: none;
-      background: transparent;
-      color: var(--text-secondary);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      padding: 0;
-      border-radius: 6px;
-      transition: color 0.15s ease;
-    }
-
-    .mini-ctrl.primary {
-      color: #fff;
-    }
-
-    .mini-ctrl.active {
-      color: var(--accent-soft);
-    }
-
-    .range-slider {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 3px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.16);
-      outline: none;
-      cursor: pointer;
-    }
-
-    .range-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #fff;
-      border: 1.5px solid #000;
-      box-shadow: 0 0 6px rgba(255, 255, 255, 0.4);
-    }
-
-    .time-label {
-      font-size: 9.5px;
-      color: var(--text-secondary);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .bar-actions {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .action-item {
-      border: none;
-      background: transparent;
-      color: var(--text-secondary);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      padding: 4px 6px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-size: 8.5px;
-      font-weight: 500;
-      white-space: nowrap;
-      transition: background 0.15s ease, color 0.15s ease;
-    }
-
-    .action-item:active {
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff;
-    }
-
-    .spec-pill {
-      padding: 2px 6px;
-      border-radius: 5px;
-      border: 1.5px solid var(--ink-black);
-      background: rgba(255, 255, 255, 0.08);
-      color: #d8d4e4;
-      font-size: 8px;
-      font-weight: 700;
-    }
-
-    /* Main AI generator card */
-    .generator-card {
-      padding: 14px;
-      border-radius: 18px;
-      border: 2.5px solid var(--ink-black);
-      background: var(--surface-1);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      box-shadow: var(--shadow-card);
-      margin-bottom: 14px;
-    }
-
-    .card-header {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .card-icon {
-      width: 30px;
-      height: 30px;
-      border-radius: 9px;
-      border: 2px solid var(--ink-black);
-      background: linear-gradient(145deg, rgba(124, 108, 255, 0.25), rgba(32, 24, 52, 0.92));
-      color: var(--accent-soft);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-      flex-shrink: 0;
-    }
-
-    .card-title {
-      font-size: 11.5px;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: #fff;
-    }
-
-    .card-sub {
-      font-size: 10px;
-      color: var(--text-secondary);
-      margin-top: 2px;
-    }
-
-    /* Prompt input wrapper */
-    .prompt-wrap {
-      position: relative;
-      border-radius: 14px;
-      border: 2px solid var(--ink-black);
-      background: var(--surface-input);
-      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.72), 0 0 0 1px var(--rim-soft);
-      margin-bottom: 12px;
-    }
-
-    .prompt-wrap:focus-within {
-      box-shadow: 0 0 0 1.5px rgba(124, 108, 255, 0.55), inset 0 2px 10px rgba(0, 0, 0, 0.72);
-    }
-
-    textarea#promptInput {
-      width: 100%;
-      min-height: 92px;
-      padding: 12px 12px 42px;
-      border: none;
-      background: transparent;
-      color: var(--text-primary);
-      font-family: inherit;
-      font-size: 13px;
-      line-height: 1.45;
-      resize: none;
-      outline: none;
-    }
-
-    textarea#promptInput::placeholder {
-      color: var(--text-muted);
-    }
-
-    .enhance-btn {
-      position: absolute;
-      right: 8px;
-      bottom: 8px;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      border: 1.5px solid var(--ink-black);
-      background: linear-gradient(135deg, rgba(124, 108, 255, 0.24), rgba(32, 26, 48, 0.95));
-      color: #e4e0ff;
-      font-size: 10.5px;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-      transition: transform 0.14s ease;
-    }
-
-    .enhance-btn:active {
-      transform: scale(0.95);
-    }
-
-    /* Style chips */
-    .chips-row {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      padding-bottom: 2px;
-      margin-bottom: 12px;
-    }
-
-    .chips-row::-webkit-scrollbar {
-      display: none;
-    }
-
-    .style-chip {
-      flex-shrink: 0;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 6px 10px;
-      border-radius: 9px;
-      border: 1.8px solid var(--ink-black);
-      background: rgba(20, 19, 26, 0.9);
-      color: #cfc9db;
-      font-size: 10.5px;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 1px 0 var(--rim-soft);
-      transition: all 0.16s ease;
-    }
-
-    .style-chip.active {
-      background: var(--accent-bg);
-      color: #fff;
-      box-shadow: 0 0 0 1px var(--accent-border), 0 0 12px rgba(124, 108, 255, 0.28);
-    }
-
-    /* Controls row */
-    .controls-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .ctrl-group {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .ctrl-label {
-      font-size: 9.5px;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-
-    .segmented {
-      display: inline-flex;
-      padding: 2px;
-      border-radius: 8px;
-      border: 1.8px solid var(--ink-black);
-      background: rgba(6, 5, 9, 0.92);
-      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.7);
-    }
-
-    .seg-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-secondary);
-      font-size: 9.5px;
-      font-weight: 600;
-      padding: 4px 7px;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: all 0.14s ease;
-    }
-
-    .seg-btn.active {
-      background: rgba(124, 108, 255, 0.28);
-      color: #fff;
-      box-shadow: 0 0 0 1px rgba(165, 153, 255, 0.45);
-    }
-
-    .model-select {
-      appearance: none;
-      -webkit-appearance: none;
-      padding: 5px 10px;
-      border-radius: 8px;
-      border: 1.8px solid var(--ink-black);
-      background: rgba(18, 17, 25, 0.94);
-      color: #f0eef9;
-      font-family: inherit;
-      font-size: 10px;
-      font-weight: 600;
-      cursor: pointer;
-      outline: none;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 1px 0 var(--rim-soft);
-    }
-
-    /* Sleek simple Generate Video bar — dark crimson to deep purple, black outline */
-    .generate-btn {
-      width: 100%;
-      height: 46px;
-      border-radius: 12px;
-      border: 2.5px solid var(--ink-black);
-      background: linear-gradient(90deg, #4b1224 0%, #3d1230 50%, #2c1646 100%);
-      color: #ffffff;
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      cursor: pointer;
-      box-shadow:
-        0 0 0 1px rgba(255, 255, 255, 0.08),
-        0 10px 26px rgba(0, 0, 0, 0.8),
-        0 0 24px rgba(128, 22, 52, 0.24),
-        inset 0 1px 0 rgba(255, 255, 255, 0.16);
-      transition: transform 0.14s ease, filter 0.18s ease, opacity 0.2s ease;
-    }
-
-    .generate-btn:active {
-      transform: scale(0.985);
-      filter: brightness(1.08);
-    }
-
-    .generate-btn:disabled {
-      opacity: 0.65;
-      cursor: wait;
-    }
-
-    .gen-meta {
-      text-align: center;
-      font-size: 10px;
-      color: var(--text-muted);
-      margin-top: 9px;
-      margin-bottom: 4px;
-    }
-
-    /* History / Library / Settings views */
-    .section-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin: 18px 0 12px;
-    }
-
-    .section-title {
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .ghost-btn {
-      padding: 6px 10px;
-      border-radius: 9px;
-      border: 2px solid var(--ink-black);
-      background: rgba(20, 18, 26, 0.9);
-      color: var(--text-secondary);
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: inset 0 1px 0 var(--rim-soft);
-    }
-
-    .list-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .history-card {
-      padding: 12px;
-      border-radius: 14px;
-      border: 2.5px solid var(--ink-black);
-      background: var(--surface-1);
-      box-shadow: var(--shadow-card);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .history-prompt {
-      font-size: 12.5px;
-      font-weight: 500;
-      line-height: 1.4;
-      color: var(--text-primary);
-    }
-
-    .history-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 10px;
-      color: var(--text-muted);
-    }
-
-    .history-actions {
-      display: flex;
-      gap: 6px;
-    }
-
-    .mini-pill-btn {
-      padding: 5px 9px;
-      border-radius: 8px;
-      border: 1.8px solid var(--ink-black);
-      background: rgba(24, 22, 32, 0.95);
-      color: #e4e0f2;
-      font-size: 10px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .mini-pill-btn.danger {
-      color: var(--danger);
-    }
-
-    .library-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .lib-card {
-      border-radius: 14px;
-      border: 2.5px solid var(--ink-black);
-      background: var(--surface-1);
-      overflow: hidden;
-      box-shadow: var(--shadow-card);
-      cursor: pointer;
-      transition: transform 0.14s ease;
-    }
-
-    .lib-card:active {
-      transform: scale(0.97);
-    }
-
-    .lib-thumb {
-      height: 104px;
-      display: flex;
-      align-items: flex-end;
-      padding: 8px;
-      font-size: 9.5px;
-      font-weight: 700;
-      color: #fff;
-      border-bottom: 2px solid var(--ink-black);
-    }
-
-    .lib-body {
-      padding: 9px 10px;
-    }
-
-    .lib-title {
-      font-size: 11px;
-      font-weight: 700;
-      margin-bottom: 3px;
-    }
-
-    .lib-desc {
-      font-size: 9.5px;
-      color: var(--text-secondary);
-      line-height: 1.35;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    /* Settings panel */
-    .settings-card {
-      padding: 15px;
-      border-radius: 16px;
-      border: 2.5px solid var(--ink-black);
-      background: var(--surface-1);
-      box-shadow: var(--shadow-card);
-      display: flex;
-      flex-direction: column;
-      gap: 13px;
-    }
-
-    .field-label {
-      display: block;
-      font-size: 10.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-secondary);
-      margin-bottom: 6px;
-    }
-
-    .field-input {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 11px;
-      border: 2px solid var(--ink-black);
-      background: var(--surface-input);
-      color: var(--text-primary);
-      font-family: inherit;
-      font-size: 12.5px;
-      outline: none;
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
-    }
-
-    .field-input:focus {
-      box-shadow: 0 0 0 1.5px rgba(124, 108, 255, 0.55), inset 0 2px 6px rgba(0, 0, 0, 0.65);
-    }
-
-    .field-note {
-      font-size: 10px;
-      color: var(--text-muted);
-      line-height: 1.45;
-      margin-top: 5px;
-    }
-
-    .empty-state {
-      padding: 36px 20px;
-      text-align: center;
-      border-radius: 16px;
-      border: 2px dashed rgba(255, 255, 255, 0.14);
-      color: var(--text-secondary);
-      font-size: 12px;
-      line-height: 1.5;
-    }
-
-    /* Floating bottom navigation dock */
-    .bottom-nav {
-      position: fixed;
-      bottom: calc(12px + env(safe-area-inset-bottom));
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 40;
-      width: calc(100% - 28px);
-      max-width: 344px;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 4px;
-      padding: 5px;
-      border-radius: 18px;
-      border: 2.5px solid var(--ink-black);
-      background: rgba(12, 11, 16, 0.9);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      box-shadow: 0 0 0 1px #000, 0 14px 36px rgba(0, 0, 0, 0.9), inset 0 1px 0 var(--rim-inner);
-    }
-
-    .nav-item {
-      border: 1.5px solid transparent;
-      background: transparent;
-      color: var(--text-secondary);
-      border-radius: 12px;
-      padding: 7px 4px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      cursor: pointer;
-      font-family: inherit;
-      font-size: 9.5px;
-      font-weight: 600;
-      transition: all 0.16s ease;
-    }
-
-    .nav-item.active {
-      border-color: var(--ink-black);
-      background: rgba(124, 108, 255, 0.16);
-      color: #ffffff;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(146, 132, 255, 0.28);
-    }
-
-    .nav-item.active svg {
-      color: var(--accent-soft);
-    }
-
-    /* Toast notification */
-    .toast {
-      position: fixed;
-      top: calc(74px + env(safe-area-inset-top));
-      left: 50%;
-      transform: translate(-50%, -14px);
-      z-index: 60;
-      max-width: 340px;
-      width: calc(100% - 32px);
-      padding: 10px 14px;
-      border-radius: 12px;
-      border: 2px solid var(--ink-black);
-      background: rgba(18, 16, 24, 0.96);
-      backdrop-filter: blur(14px);
-      color: #f4f3f9;
-      font-size: 11.5px;
-      font-weight: 500;
-      text-align: center;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85), inset 0 1px 0 var(--rim-inner);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.22s ease, transform 0.22s ease;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.4; }
-    }
+      color-scheme: dark;
+      --bg:#050406; --surface:rgba(14,13,18,.9); --input:#08070c;
+      --text:#f5f4f8; --muted:#a19cab; --faint:#726c7c;
+      --accent:#a599ff; --purple:#7c6cff; --red:#98101e;
+      --danger:#f0526a; --line:#000;
+      --shadow:0 0 0 1px #000,0 16px 38px rgba(0,0,0,.82),inset 0 1px 0 rgba(255,255,255,.08);
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html,body{min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+    body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(62% 44% at 14% 24%,rgba(168,22,34,.38),transparent 78%),radial-gradient(58% 42% at 88% 18%,rgba(132,14,28,.32),transparent 78%),radial-gradient(65% 38% at 50% 82%,rgba(96,14,34,.2),transparent 80%),linear-gradient(180deg,#060407,#090509 48%,#040306)}
+    button,input,textarea,select{font:inherit}
+    button{cursor:pointer}
+    button:disabled{opacity:.42;cursor:not-allowed}
+    .app{position:relative;z-index:1;width:min(100%,480px);min-height:100dvh;margin:auto;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+    header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;background:rgba(8,7,11,.88);backdrop-filter:blur(18px);border-bottom:2px solid #000;box-shadow:0 6px 24px #000b}
+    .brand{display:flex;align-items:center;gap:8px;min-width:0}
+    .bolt{width:23px;height:23px;filter:drop-shadow(0 0 8px #7c6cffaa)}
+    .brand-title{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+    .brand-sub{font-size:10px;color:var(--muted);margin-top:3px}
+    .header-right{display:flex;align-items:center;gap:7px}
+    .status{display:flex;align-items:center;gap:6px;padding:6px 9px;border:2px solid #000;border-radius:99px;background:#121018;font-size:10px;font-weight:600;white-space:nowrap}
+    .dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+    .dot.busy{background:#f59e0b;animation:pulse 1s infinite}
+    .dot.err{background:var(--danger)}
+    .icon-btn{width:35px;height:35px;border:2px solid #000;border-radius:10px;background:#141219;color:#fff;display:grid;place-items:center}
+    main{padding:0 14px}
+    .stage-wrap{position:relative;display:flex;justify-content:center;padding:32px 0 18px;overflow:hidden}
+    .spotlight{position:absolute;top:0;left:50%;transform:translateX(-50%);width:310px;height:250px;pointer-events:none;background:radial-gradient(65% 85% at 50% 0%,#e6dce833,transparent 78%);clip-path:polygon(39% 0,61% 0,94% 100%,6% 100%);filter:blur(9px)}
+    .stage{position:relative;z-index:1;width:224px;aspect-ratio:9/16;border:3px solid #000;border-radius:18px;overflow:hidden;background:#08070b;box-shadow:0 0 0 1px #000,0 0 38px #98101e40,0 24px 52px #000e;transition:width .25s,aspect-ratio .25s}
+    .stage.landscape{width:100%;aspect-ratio:16/9}
+    .stage.square{width:min(256px,100%);aspect-ratio:1}
+    .stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:none}
+    .stage.has-video video{display:block}
+    .stage.has-video .preview{display:none}
+    .preview{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:20px;text-align:center;background:radial-gradient(60% 45% at 50% 44%,#ff765657,transparent 78%),linear-gradient(180deg,#16182c,#2d1f42 36%,#592642 54%,#181326 68%,#0a0912)}
+    .preview strong{font-size:13px}
+    .preview span{font-size:10px;color:#c4bfce;line-height:1.5}
+    .video-badges{position:absolute;top:9px;left:9px;right:9px;display:flex;justify-content:space-between;z-index:3;pointer-events:none}
+    .glass{padding:4px 8px;border:1px solid #000;border-radius:99px;background:#0a090ebd;backdrop-filter:blur(8px);font-size:9px}
+    .overlay{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;text-align:center;background:#050408dc;backdrop-filter:blur(8px)}
+    .overlay.active{display:flex}
+    .spinner{width:35px;height:35px;border:3px solid #ffffff25;border-top-color:var(--accent);border-radius:50%;animation:spin .85s linear infinite}
+    .overlay span{font-size:11px;font-weight:600}
+    .player{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 9px;margin-bottom:14px;border:2px solid #000;border-radius:15px;background:var(--surface);box-shadow:var(--shadow)}
+    .play{width:37px;height:37px;flex:none;border:1px solid #000;border-radius:10px;background:#ffffff12;color:#fff;display:grid;place-items:center}
+    .actions{display:flex;align-items:center;justify-content:flex-end;gap:2px;flex:1}
+    .action{min-width:48px;padding:5px 6px;border:0;border-radius:9px;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9px;font-weight:600}
+    .action svg{width:16px;height:16px}
+    .card{padding:14px;margin-bottom:14px;border:2px solid #000;border-radius:18px;background:var(--surface);backdrop-filter:blur(18px);box-shadow:var(--shadow)}
+    .card-head{display:flex;align-items:center;gap:10px;margin-bottom:13px}
+    .card-icon{width:31px;height:31px;border:2px solid #000;border-radius:9px;background:linear-gradient(145deg,#7c6cff40,#201834);color:var(--accent);display:grid;place-items:center}
+    .card-title{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+    .card-sub{font-size:10px;color:var(--muted);margin-top:3px}
+    .prompt-wrap{position:relative;margin-bottom:12px;border:2px solid #000;border-radius:13px;background:var(--input);box-shadow:inset 0 2px 10px #000b}
+    textarea{display:block;width:100%;min-height:112px;padding:12px 12px 45px;border:0;outline:0;resize:vertical;background:transparent;color:var(--text);font-size:13px;line-height:1.5}
+    textarea::placeholder{color:var(--faint)}
+    .enhance{position:absolute;right:8px;bottom:8px;padding:6px 10px;border:1px solid #000;border-radius:99px;background:linear-gradient(135deg,#7c6cff45,#201a30);color:#e4e0ff;font-size:10px;font-weight:600}
+    .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:13px}
+    .chips::-webkit-scrollbar{display:none}
+    .chip{flex:none;padding:7px 10px;border:1px solid #000;border-radius:9px;background:#14131a;color:#cfc9db;font-size:10px;font-weight:600}
+    .chip.active{background:#7c6cff30;color:#fff;box-shadow:0 0 0 1px #9284ff85}
+    .field-label{display:block;margin:0 0 6px;color:var(--muted);font-size:10px;font-weight:600}
+    select{width:100%;padding:10px;margin-bottom:12px;border:1px solid #000;border-radius:10px;outline:0;background:#121119;color:#f0eef9;font-size:12px}
+    .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+    .seg{display:flex;gap:3px;padding:3px;border:1px solid #000;border-radius:9px;background:#060509}
+    .seg button{flex:1;padding:7px 4px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:10px;font-weight:600}
+    .seg button.active{background:#7c6cff45;color:#fff}
+    .generate{width:100%;padding:14px;border:2px solid #000;border-radius:13px;background:linear-gradient(135deg,#8b1224,#5a1a66 55%,#3b2478);color:#fff;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 8px 24px #8b12245a}
+    .log{min-height:37px;margin-top:10px;padding:9px 11px;border:1px solid #000;border-radius:10px;background:#050409;color:var(--muted);font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+    .log.error{color:#ff9aaa;border-color:#f0526a80}
+    .note{margin:0 2px 14px;color:#8f8998;font-size:10px;line-height:1.5}
+    .modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:18px;background:#000c;backdrop-filter:blur(8px)}
+    .modal.open{display:flex}
+    .modal-card{width:100%;max-width:390px;padding:18px;border:2px solid #000;border-radius:18px;background:#100e16;box-shadow:var(--shadow)}
+    .modal-card h3{font-size:14px;margin-bottom:7px}
+    .modal-card p{margin-bottom:12px;color:var(--muted);font-size:10px;line-height:1.5}
+    .modal-input{width:100%;padding:11px 12px;margin-bottom:12px;border:1px solid #000;border-radius:10px;outline:0;background:#07060b;color:#fff;font-size:12px}
+    .modal-actions{display:flex;gap:8px}
+    .modal-actions button{flex:1;padding:10px;border:1px solid #000;border-radius:10px;font-size:11px;font-weight:700}
+    .save{background:var(--purple);color:#fff}
+    .cancel{background:#ffffff12;color:#fff}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @keyframes pulse{50%{opacity:.4}}
   </style>
 </head>
 <body>
-  <div class="bg-atmosphere"></div>
-  <div class="bg-vignette"></div>
-
-  <div class="app-shell">
-    <!-- Header -->
-    <header class="top-header">
-      <button class="icon-btn" id="backBtn" aria-label="Back to generator">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-      </button>
-
+  <div class="app">
+    <header>
       <div class="brand">
-        <svg class="brand-bolt" viewBox="0 0 24 24" fill="none">
-          <defs>
-            <linearGradient id="boltGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#c4bcff"/>
-              <stop offset="55%" stop-color="#7c6cff"/>
-              <stop offset="100%" stop-color="#4c3db8"/>
-            </linearGradient>
-          </defs>
-          <path d="M13 2L4 14h6l-1 8 11-12h-6l-1-8z" fill="url(#boltGrad)" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/>
-        </svg>
-        <div class="brand-text">
-          <span class="brand-title">Storm Breaker Studio</span>
-          <span class="brand-sub">Text-to-Video AI</span>
-        </div>
+        <svg class="bolt" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" fill="#a599ff" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <div><div class="brand-title">Storm Breaker</div><div class="brand-sub">Text-to-Video Studio</div></div>
       </div>
-
       <div class="header-right">
-        <div class="status-pill">
-          <span class="status-dot" id="statusDot"></span>
-          <span id="statusText">Ready</span>
-        </div>
-        <button class="icon-btn" id="headerSettingsBtn" aria-label="Open settings">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <div class="status"><span id="statusDot" class="dot"></span><span id="statusText">Ready</span></div>
+        <button id="openSettingsBtn" class="icon-btn" type="button" aria-label="API settings" title="API settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
         </button>
-        <div class="avatar" aria-label="Account">R</div>
       </div>
     </header>
 
-    <!-- VIEW: GENERATE -->
-    <main class="view active" id="view-generate">
-      <!-- Spotlight + Single Centered Video Screen -->
-      <section class="stage-wrapper">
-        <div class="spotlight-source"></div>
-        <div class="spotlight-cone"></div>
-        <div class="spotlight-motes"></div>
-
-        <div class="video-stage" id="videoStage">
-          <div class="preview-art" aria-hidden="true">
-            <svg viewBox="0 0 360 488" preserveAspectRatio="xMidYMid slice">
-              <defs>
-                <radialGradient id="sunGlow" cx="50%" cy="42%" r="36%">
-                  <stop offset="0%" stop-color="#ffb18a" stop-opacity="0.72"/>
-                  <stop offset="45%" stop-color="#c94b5b" stop-opacity="0.34"/>
-                  <stop offset="100%" stop-color="#191124" stop-opacity="0"/>
-                </radialGradient>
-                <linearGradient id="roadGlow" x1="50%" y1="54%" x2="50%" y2="100%">
-                  <stop offset="0%" stop-color="#6b3048"/>
-                  <stop offset="50%" stop-color="#171324"/>
-                  <stop offset="100%" stop-color="#050408"/>
-                </linearGradient>
-                <linearGradient id="neonStreakL" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#7c6cff" stop-opacity="0.9"/>
-                  <stop offset="100%" stop-color="#7c6cff" stop-opacity="0"/>
-                </linearGradient>
-                <linearGradient id="neonStreakR" x1="1" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#f05a7e" stop-opacity="0.9"/>
-                  <stop offset="100%" stop-color="#f05a7e" stop-opacity="0"/>
-                </linearGradient>
-              </defs>
-              <rect width="360" height="488" fill="#100d1c"/>
-              <rect width="360" height="488" fill="url(#sunGlow)"/>
-              <!-- Distant skyline -->
-              <path d="M0 300 L0 120 L26 120 L26 175 L48 175 L48 92 L82 92 L82 190 L108 190 L108 150 L132 150 L132 230 L228 230 L228 140 L256 140 L256 185 L282 185 L282 88 L316 88 L316 155 L340 155 L340 112 L360 112 L360 300 Z" fill="#0d0b15" opacity="0.92"/>
-              <path d="M0 315 L0 198 L40 198 L40 152 L68 152 L68 228 L104 228 L104 265 L256 265 L256 220 L292 220 L292 162 L332 162 L332 204 L360 204 L360 315 Z" fill="#08060e"/>
-              <!-- Subtle lit windows -->
-              <g fill="#7c6cff" opacity="0.35">
-                <rect x="54" y="108" width="4" height="2"/><rect x="64" y="120" width="5" height="2"/><rect x="56" y="136" width="6" height="2"/>
-                <rect x="292" y="106" width="5" height="2"/><rect x="302" y="124" width="4" height="2"/><rect x="294" y="142" width="6" height="2"/>
-              </g>
-              <g fill="#ff6b81" opacity="0.4">
-                <rect x="14" y="148" width="4" height="2"/><rect x="268" y="196" width="5" height="2"/><rect x="88" y="210" width="6" height="2"/>
-                <rect x="322" y="176" width="5" height="2"/><rect x="12" y="220" width="6" height="2"/>
-              </g>
-              <!-- Reflective road -->
-              <polygon points="145,275 215,275 360,488 0,488" fill="url(#roadGlow)"/>
-              <line x1="180" y1="275" x2="180" y2="488" stroke="#c85c75" stroke-width="2" stroke-dasharray="10 14" opacity="0.45"/>
-              <path d="M168 286 L62 488" stroke="url(#neonStreakL)" stroke-width="2.5" opacity="0.65"/>
-              <path d="M192 286 L298 488" stroke="url(#neonStreakR)" stroke-width="2.5" opacity="0.65"/>
-              <!-- Flying light craft -->
-              <ellipse cx="122" cy="196" rx="14" ry="3.5" fill="#7c6cff" opacity="0.5"/>
-              <ellipse cx="238" cy="176" rx="11" ry="2.8" fill="#ff738a" opacity="0.55"/>
-            </svg>
-          </div>
-
-          <video id="videoPlayer" playsinline loop preload="metadata"></video>
-
-          <div class="video-top-badges">
-            <span class="glass-badge" id="specBadge">0:05 • HD</span>
-            <span class="glass-badge" id="stateBadge">Preview • Ready</span>
-          </div>
-
-          <button class="center-play-btn" id="centerPlayBtn" aria-label="Play preview">
-            <svg id="centerPlayIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-          </button>
-
-          <div class="video-overlay-meta">
-            <div class="overlay-title" id="previewTitle">A Futuristic City at Sunset</div>
-            <div class="overlay-sub" id="previewSub">AI Text-to-Video • Ready</div>
-          </div>
-
-          <div class="gen-overlay" id="genOverlay">
-            <div class="spinner"></div>
-            <span id="genOverlayText">Generating video...</span>
-          </div>
+    <main>
+      <section class="stage-wrap">
+        <div class="spotlight"></div>
+        <div id="videoStage" class="stage">
+          <div class="video-badges"><span id="ratioBadge" class="glass">9:16</span><span class="glass">Seedance 2.5 Flash</span></div>
+          <div class="preview"><strong>Ready to Render</strong><span>Save your fal.ai key in settings, then describe your scene below.</span></div>
+          <video id="outputVideo" controls playsinline loop preload="metadata"></video>
+          <div id="genOverlay" class="overlay"><div class="spinner"></div><span id="genStatusText">Submitting to fal.ai...</span></div>
         </div>
       </section>
 
-      <!-- Sleek Playback & Action Control Bar -->
-      <section class="player-bar">
-        <div class="scrubber-col">
-          <div class="transport-row">
-            <button class="mini-ctrl active" id="loopBtn" aria-label="Toggle loop" title="Loop">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
-            </button>
-            <button class="mini-ctrl primary" id="barPlayBtn" aria-label="Play or pause">
-              <svg id="barPlayIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-            </button>
-            <input type="range" class="range-slider" id="seekSlider" min="0" max="100" value="0" aria-label="Seek video" />
-          </div>
-          <span class="time-label" id="timeLabel">0:00 / 0:05</span>
-        </div>
-
-        <div class="bar-actions">
-          <button class="action-item" id="downloadBtn">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>MP4</span>
-          </button>
-          <button class="action-item" id="extendBtn">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-            <span>+5s</span>
-          </button>
-          <button class="action-item" id="shareBtn">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-            <span>Share</span>
-          </button>
-          <button class="action-item" id="remixBtn">
-            <span class="spec-pill" id="remixSpec">HD</span>
-            <span>Remix</span>
-          </button>
+      <section class="player" aria-label="Video actions">
+        <button id="playPauseBtn" class="play" type="button" title="Play or pause" aria-label="Play video" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4v16l14-8z"/></svg>
+        </button>
+        <div class="actions">
+          <button id="downloadBtn" class="action" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg><span>MP4</span></button>
+          <button id="fullscreenBtn" class="action" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span>Full</span></button>
+          <button id="shareBtn" class="action" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4m0-11-6.8 4"/></svg><span>Share</span></button>
+          <button id="regenBtn" class="action" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/></svg><span>Regen</span></button>
         </div>
       </section>
 
-      <!-- Prompt Composer Card -->
-      <section class="generator-card">
-        <div class="card-header">
-          <div class="card-icon">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V2"/><path d="M15 16v-2"/><path d="M8 9h2"/><path d="M20 9h2"/><path d="M17.8 11.8L19 13"/><path d="M15 9h0"/><path d="M17.8 6.2L19 5"/><path d="M3 21l9-9"/><path d="M12.2 6.2L11 5"/></svg>
-          </div>
-          <div>
-            <div class="card-title">AI Video Generator</div>
-            <div class="card-sub">Describe your scene to generate a video</div>
-          </div>
-        </div>
-
+      <section class="card">
+        <div class="card-head"><div class="card-icon">✦</div><div><div class="card-title">Create Video</div><div class="card-sub">Powered by fal.ai · Seedance 2.5 Flash</div></div></div>
         <div class="prompt-wrap">
-          <textarea id="promptInput" placeholder="A futuristic city at sunset with flying cars and neon rain reflections..."></textarea>
-          <button class="enhance-btn" id="enhanceBtn" type="button">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg>
-            AI Enhance
-          </button>
+          <textarea id="promptInput" maxlength="4000" placeholder="Describe your scene, character movement, camera angles, lighting, atmosphere and sound..."></textarea>
+          <button id="enhanceBtn" class="enhance" type="button">Enhance</button>
+        </div>
+        <div class="chips" id="styleChips">
+          <button class="chip active" type="button" data-style="Cinematic lighting, film-quality composition, smooth camera movement">Cinematic</button>
+          <button class="chip" type="button" data-style="Anime manhwa style, dynamic lighting, detailed cel shading">Anime</button>
+          <button class="chip" type="button" data-style="Cyberpunk night city, wet neon reflections, volumetric fog">Cyberpunk</button>
+          <button class="chip" type="button" data-style="Photorealistic, natural lighting, shallow depth of field">Realistic</button>
+          <button class="chip" type="button" data-style="Dark fantasy atmosphere, dramatic shadows, glowing embers">Dark Fantasy</button>
         </div>
 
-        <div class="chips-row" id="styleChips">
-          <button class="style-chip active" data-style="Cinematic">Cinematic</button>
-          <button class="style-chip" data-style="Cyberpunk">Cyberpunk</button>
-          <button class="style-chip" data-style="Anime">Anime</button>
-          <button class="style-chip" data-style="3D Render">3D Render</button>
-          <button class="style-chip" id="addCustomStyleBtn" type="button">+ Style</button>
+        <label class="field-label" for="resolutionSelect">Resolution</label>
+        <select id="resolutionSelect"><option value="720p">720p · Better quality</option><option value="480p">480p · Lower cost</option></select>
+
+        <div class="controls">
+          <div><label class="field-label">Aspect ratio</label><div class="seg" id="ratioGroup">
+            <button type="button" class="active" data-ratio="9:16">9:16</button><button type="button" data-ratio="16:9">16:9</button><button type="button" data-ratio="1:1">1:1</button>
+          </div></div>
+          <div><label class="field-label">Length</label><div class="seg" id="durationGroup">
+            <button type="button" class="active" data-dur="5">5 sec</button><button type="button" data-dur="8">8 sec</button>
+          </div></div>
         </div>
 
-        <div class="controls-row">
-          <div class="ctrl-group">
-            <span class="ctrl-label">Aspect</span>
-            <div class="segmented" id="aspectGroup">
-              <button class="seg-btn active" data-ratio="9:16">9:16</button>
-              <button class="seg-btn" data-ratio="16:9">16:9</button>
-              <button class="seg-btn" data-ratio="1:1">1:1</button>
-            </div>
-          </div>
-
-          <div class="ctrl-group">
-            <span class="ctrl-label">Length</span>
-            <div class="segmented" id="durationGroup">
-              <button class="seg-btn active" data-dur="5">5s</button>
-              <button class="seg-btn" data-dur="10">10s</button>
-            </div>
-          </div>
-
-          <div class="ctrl-group">
-            <select class="model-select" id="modelSelect" aria-label="Select AI Model">
-              <option value="Wan 2.2">Wan 2.2</option>
-              <option value="CogVideoX">CogVideoX</option>
-              <option value="LTX-Video">LTX-Video</option>
-            </select>
-          </div>
-        </div>
+        <button id="generateBtn" class="generate" type="button">Generate Video</button>
+        <div id="logBox" class="log" role="status" aria-live="polite">Idle. Ready to generate.</div>
       </section>
 
-      <!-- Generate Video Button -->
-      <button class="generate-btn" id="generateBtn" type="button">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 11-12h-6l-1-8z"/></svg>
-        <span id="generateBtnLabel">Generate Video</span>
-      </button>
-      <div class="gen-meta" id="genMeta">Add your Hugging Face key in Settings to enable live video output</div>
+      <p class="note">Generation uses fal.ai credits and may incur charges. Check the model's current pricing before generating. For a public app, move API requests to a secure backend; a key stored in browser storage is accessible to the device user.</p>
     </main>
-
-    <!-- VIEW: HISTORY -->
-    <section class="view" id="view-history">
-      <div class="section-head">
-        <h2 class="section-title">History</h2>
-        <button class="ghost-btn" id="clearHistoryBtn" type="button">Clear All</button>
-      </div>
-      <div class="list-stack" id="historyList"></div>
-    </section>
-
-    <!-- VIEW: LIBRARY -->
-    <section class="view" id="view-library">
-      <div class="section-head">
-        <h2 class="section-title">Scene Presets</h2>
-      </div>
-      <div class="library-grid" id="libraryGrid"></div>
-    </section>
-
-    <!-- VIEW: SETTINGS -->
-    <section class="view" id="view-settings">
-      <div class="section-head">
-        <h2 class="section-title">API Settings</h2>
-      </div>
-      <div class="settings-card">
-        <div>
-          <label class="field-label" for="hfKeyInput">Hugging Face Access Token</label>
-          <input class="field-input" id="hfKeyInput" type="password" placeholder="hf_..." autocomplete="off" />
-          <p class="field-note">Saved locally on this device only (never committed to your public GitHub repo).</p>
-        </div>
-
-        <div>
-          <label class="field-label" for="endpointInput">Inference Endpoint URL</label>
-          <input class="field-input" id="endpointInput" type="url" placeholder="Paste your Hugging Face video endpoint URL" autocomplete="off" />
-          <p class="field-note">Must return a video blob (MP4/WebM) in response to a JSON POST body with <code>{"inputs": "..."}</code>.</p>
-        </div>
-
-        <button class="generate-btn" id="saveSettingsBtn" type="button" style="height:42px; font-size:13px;">
-          Save Settings
-        </button>
-        <button class="ghost-btn" id="wipeSettingsBtn" type="button" style="width:100%; padding:10px; color:#f0526a;">
-          Remove Saved Token
-        </button>
-      </div>
-    </section>
   </div>
 
-  <!-- Floating Bottom Nav -->
-  <nav class="bottom-nav" aria-label="Primary navigation">
-    <button class="nav-item active" data-tab="generate" type="button">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg>
-      <span>Generate</span>
-    </button>
-    <button class="nav-item" data-tab="history" type="button">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
-      <span>History</span>
-    </button>
-    <button class="nav-item" data-tab="library" type="button">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-      <span>Library</span>
-    </button>
-    <button class="nav-item" data-tab="settings" type="button">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      <span>Settings</span>
-    </button>
-  </nav>
-
-  <div class="toast" id="toast"></div>
+  <div id="settingsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <h3 id="settingsTitle">fal.ai API Key</h3>
+      <p>For private testing only: this key is saved in this browser's local storage and sent to fal.ai from your device. Do not use this setup on a public website.</p>
+      <input id="apiKeyInput" class="modal-input" type="password" placeholder="Paste your fal.ai API key" autocomplete="off" spellcheck="false">
+      <div class="modal-actions"><button id="closeSettingsBtn" class="cancel" type="button">Cancel</button><button id="saveKeyBtn" class="save" type="button">Save Key</button></div>
+    </div>
+  </div>
 
   <script>
-    const STORAGE_KEYS = {
-      history: "sbs_history_v1",
-      token: "sbs_hf_token",
-      endpoint: "sbs_hf_endpoint"
-    };
+    "use strict";
 
-    const PRESETS = [
-      {
-        title: "Neon Rain Alley",
-        style: "Cyberpunk",
-        bg: "linear-gradient(145deg, #2d0d1d, #191338)",
-        prompt: "A rain-soaked neon alley at midnight with reflections on wet asphalt, slow dolly-in camera movement, volumetric fog, ultra-detailed cyberpunk mood"
-      },
-      {
-        title: "Storm Mech Rising",
-        style: "Cinematic",
-        bg: "linear-gradient(145deg, #1b172c, #4b1424)",
-        prompt: "Giant dark armored mech emerging through thunderclouds and violet lightning strikes, dramatic low-angle shot, filmic rain particles"
-      },
-      {
-        title: "Anime Rooftop Awakening",
-        style: "Anime",
-        bg: "linear-gradient(145deg, #1d143d, #6b162d)",
-        prompt: "Anime protagonist standing on a dark city rooftop as glowing blue energy shockwaves burst outward in slow motion, night sky with embers"
-      },
-      {
-        title: "Obsidian Supercar",
-        style: "3D Render",
-        bg: "linear-gradient(145deg, #12101a, #4d1322)",
-        prompt: "Sleek matte-black hypercar drifting through a dark tunnel under pulsing crimson overhead lights, hyper-realistic 3D motion blur"
-      }
-    ];
-
+    const MODEL = "bytedance/seedance-2.5/flash/text-to-video";
+    const KEY_STORAGE = "storm_breaker_fal_key";
     const state = {
-      style: "Cinematic",
       ratio: "9:16",
-      duration: 5,
-      loop: true,
-      currentBlobUrl: null,
-      simTimer: null,
-      simProgress: 0,
-      simPlaying: false,
-      history: loadHistory()
+      duration: "5",
+      style: "Cinematic lighting, film-quality composition, smooth camera movement",
+      videoUrl: "",
+      generating: false
     };
 
-    // Element references
-    const videoStage = document.getElementById("videoStage");
-    const videoPlayer = document.getElementById("videoPlayer");
-    const centerPlayBtn = document.getElementById("centerPlayBtn");
-    const centerPlayIcon = document.getElementById("centerPlayIcon");
-    const barPlayBtn = document.getElementById("barPlayBtn");
-    const barPlayIcon = document.getElementById("barPlayIcon");
-    const loopBtn = document.getElementById("loopBtn");
-    const seekSlider = document.getElementById("seekSlider");
-    const timeLabel = document.getElementById("timeLabel");
-    const specBadge = document.getElementById("specBadge");
-    const stateBadge = document.getElementById("stateBadge");
-    const previewTitle = document.getElementById("previewTitle");
-    const previewSub = document.getElementById("previewSub");
-    const genOverlay = document.getElementById("genOverlay");
-    const genOverlayText = document.getElementById("genOverlayText");
-    const promptInput = document.getElementById("promptInput");
-    const modelSelect = document.getElementById("modelSelect");
-    const generateBtn = document.getElementById("generateBtn");
-    const generateBtnLabel = document.getElementById("generateBtnLabel");
-    const genMeta = document.getElementById("genMeta");
-    const statusDot = document.getElementById("statusDot");
-    const statusText = document.getElementById("statusText");
-    const toastEl = document.getElementById("toast");
-    const hfKeyInput = document.getElementById("hfKeyInput");
-    const endpointInput = document.getElementById("endpointInput");
+    const $ = id => document.getElementById(id);
+    const els = {
+      stage: $("videoStage"),
+      video: $("outputVideo"),
+      overlay: $("genOverlay"),
+      overlayText: $("genStatusText"),
+      statusDot: $("statusDot"),
+      statusText: $("statusText"),
+      log: $("logBox"),
+      prompt: $("promptInput"),
+      modelBadge: $("modelBadge"),
+      ratioBadge: $("ratioBadge"),
+      generate: $("generateBtn"),
+      regen: $("regenBtn"),
+      play: $("playPauseBtn"),
+      download: $("downloadBtn"),
+      fullscreen: $("fullscreenBtn"),
+      share: $("shareBtn"),
+      modal: $("settingsModal"),
+      keyInput: $("apiKeyInput")
+    };
 
-    let toastTimer = null;
-
-    function showToast(msg) {
-      toastEl.textContent = msg;
-      toastEl.classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    function setLog(message, isError = false) {
+      els.log.textContent = message;
+      els.log.classList.toggle("error", isError);
     }
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (ch) => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-      }[ch]));
+    function setStatus(label, mode = "ready") {
+      els.statusText.textContent = label;
+      els.statusDot.className = "dot" + (mode === "busy" ? " busy" : mode === "err" ? " err" : "");
     }
 
-    function loadHistory() {
+    function setGenerating(active) {
+      state.generating = active;
+      els.generate.disabled = active;
+      els.regen.disabled = active;
+      els.overlay.classList.toggle("active", active);
+    }
+
+    function getKey() {
+      try { return (localStorage.getItem(KEY_STORAGE) || "").trim(); }
+      catch { return ""; }
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function parseResponse(response) {
+      const raw = await response.text();
+      let data = {};
+      try { data = raw ? JSON.parse(raw) : {}; }
+      catch { throw new Error(`Server returned unreadable data (HTTP ${response.status}).`); }
+
+      if (!response.ok) {
+        const detail = data.detail ?? data.message ?? data.error;
+        const message = Array.isArray(detail)
+          ? detail.map(item => item.msg || JSON.stringify(item)).join("; ")
+          : typeof detail === "string" ? detail : "";
+        throw new Error(message || `fal.ai returned HTTP ${response.status}.`);
+      }
+      return data;
+    }
+
+    function falQueueUrl(value) {
+      const url = new URL(value);
+      if (url.protocol !== "https:" || url.hostname !== "queue.fal.run") {
+        throw new Error("fal.ai returned an unexpected queue URL.");
+      }
+      return url.href;
+    }
+
+    // Settings modal
+    $("openSettingsBtn").addEventListener("click", () => {
+      els.keyInput.value = getKey();
+      els.modal.classList.add("open");
+      els.keyInput.focus();
+    });
+
+    $("closeSettingsBtn").addEventListener("click", () => els.modal.classList.remove("open"));
+
+    els.modal.addEventListener("click", event => {
+      if (event.target === els.modal) els.modal.classList.remove("open");
+    });
+
+    $("saveKeyBtn").addEventListener("click", () => {
+      const key = els.keyInput.value.trim();
       try {
-        const raw = localStorage.getItem(STORAGE_KEYS.history);
-        return raw ? JSON.parse(raw) : [];
+        if (key) localStorage.setItem(KEY_STORAGE, key);
+        else localStorage.removeItem(KEY_STORAGE);
+        setLog(key ? "API key saved in this browser." : "API key cleared.");
+        els.modal.classList.remove("open");
       } catch {
-        return [];
+        setLog("Could not save the key. Check browser storage settings.", true);
       }
+    });
+
+    // Style presets
+    $("styleChips").addEventListener("click", event => {
+      const button = event.target.closest("[data-style]");
+      if (!button || state.generating) return;
+      document.querySelectorAll(".chip").forEach(item => item.classList.remove("active"));
+      button.classList.add("active");
+      state.style = button.dataset.style;
+    });
+
+    // Prompt enhancement is a local formatting helper, not an AI rewrite.
+    $("enhanceBtn").addEventListener("click", () => {
+      const prompt = els.prompt.value.trim();
+      if (!prompt) {
+        setLog("Write a scene description before enhancing it.", true);
+        els.prompt.focus();
+        return;
+      }
+      const cleanPrompt = prompt.replace(/\s+/g, " ").replace(/[. ]+$/, "");
+      els.prompt.value = `${cleanPrompt}. ${state.style}. Include coherent motion, clear subject details, cinematic camera movement, and consistent lighting.`;
+      setLog("Added the selected visual style and direction to your prompt.");
+    });
+
+    // Aspect ratio controls
+    $("ratioGroup").addEventListener("click", event => {
+      const button = event.target.closest("[data-ratio]");
+      if (!button || state.generating) return;
+      document.querySelectorAll("#ratioGroup button").forEach(item => item.classList.remove("active"));
+      button.classList.add("active");
+      state.ratio = button.dataset.ratio;
+      els.ratioBadge.textContent = state.ratio;
+      els.stage.classList.toggle("landscape", state.ratio === "16:9");
+      els.stage.classList.toggle("square", state.ratio === "1:1");
+    });
+
+    // Duration controls
+    $("durationGroup").addEventListener("click", event => {
+      const button = event.target.closest("[data-dur]");
+      if (!button || state.generating) return;
+      document.querySelectorAll("#durationGroup button").forEach(item => item.classList.remove("active"));
+      button.classList.add("active");
+      state.duration = button.dataset.dur;
+    });
+
+    // Player controls
+    function updatePlayButton() {
+      const playing = !els.video.paused;
+      els.play.innerHTML = playing
+        ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'
+        : '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4v16l14-8z"/></svg>';
+      els.play.setAttribute("aria-label", playing ? "Pause video" : "Play video");
     }
 
-    function saveHistory() {
+    els.play.addEventListener("click", async () => {
+      if (!state.videoUrl) return;
       try {
-        localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(state.history.slice(0, 40)));
+        if (els.video.paused) await els.video.play();
+        else els.video.pause();
       } catch {
-        /* ignore quota errors */
+        setLog("The browser could not play this video. Try the video controls.", true);
       }
-    }
+    });
+    els.video.addEventListener("play", updatePlayButton);
+    els.video.addEventListener("pause", updatePlayButton);
+    els.video.addEventListener("ended", updatePlayButton);
 
-    function formatTime(sec) {
-      const s = Math.max(0, Math.floor(sec || 0));
-      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-    }
-
-    function updateSpecLabels() {
-      const durStr = formatTime(state.duration);
-      specBadge.textContent = `${durStr} • HD`;
-      if (!videoStage.classList.contains("has-video")) {
-        timeLabel.textContent = `0:00 / ${durStr}`;
+    els.download.addEventListener("click", async () => {
+      if (!state.videoUrl) return;
+      setLog("Preparing your MP4 download...");
+      try {
+        const response = await fetch(state.videoUrl);
+        if (!response.ok) throw new Error("Download request failed.");
+        const blob = await response.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = objectUrl;
+        anchor.download = `storm-breaker-${Date.now()}.mp4`;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+        setLog("Download started.");
+      } catch {
+        window.open(state.videoUrl, "_blank", "noopener,noreferrer");
+        setLog("Opened the video in a new tab. Use your browser's download option if needed.");
       }
-      videoStage.classList.remove("ratio-16-9", "ratio-1-1");
-      if (state.ratio === "16:9") videoStage.classList.add("ratio-16-9");
-      if (state.ratio === "1:1") videoStage.classList.add("ratio-1-1");
-    }
+    });
 
-    function updateApiMeta() {
-      const hasKey = !!localStorage.getItem(STORAGE_KEYS.token);
-      const hasUrl = !!localStorage.getItem(STORAGE_KEYS.endpoint);
-      if (hasKey && hasUrl) {
-        genMeta.textContent = `Connected • ${modelSelect.value} ready for live generation`;
-      } else {
-        genMeta.textContent = "Add your Hugging Face key & endpoint in Settings for live video output";
-      }
-    }
-
-    function switchTab(tab) {
-      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
-      document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("active"));
-      const view = document.getElementById(`view-${tab}`);
-      const nav = document.querySelector(`.nav-item[data-tab="${tab}"]`);
-      if (view) view.classList.add("active");
-      if (nav) nav.classList.add("active");
-      if (tab === "history") renderHistory();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    // Play icon helper
-    function setPlayUI(isPlaying) {
-      const playSvg = '<path d="M8 5v14l11-7z"/>';
-      const pauseSvg = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
-      centerPlayIcon.innerHTML = isPlaying ? pauseSvg : playSvg;
-      barPlayIcon.innerHTML = isPlaying ? pauseSvg : playSvg;
-      videoStage.classList.toggle("is-playing", isPlaying);
-    }
-
-    function togglePlay() {
-      if (videoStage.classList.contains("has-video")) {
-        if (videoPlayer.paused) {
-          videoPlayer.play().catch(() => showToast("Tap video again to start playback"));
-          setPlayUI(true);
+    els.fullscreen.addEventListener("click", async () => {
+      if (!state.videoUrl) return;
+      try {
+        if (typeof els.video.webkitEnterFullscreen === "function") {
+          els.video.webkitEnterFullscreen();
+        } else if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        } else if (els.stage.requestFullscreen) {
+          await els.stage.requestFullscreen();
         } else {
-          videoPlayer.pause();
-          setPlayUI(false);
+          setLog("Fullscreen is not supported by this browser.", true);
         }
-        return;
+      } catch {
+        setLog("Could not open fullscreen mode.", true);
       }
+    });
 
-      // Smooth preview scrubber when no video blob is loaded yet
-      if (state.simPlaying) {
-        clearInterval(state.simTimer);
-        state.simPlaying = false;
-        setPlayUI(false);
-      } else {
-        state.simPlaying = true;
-        setPlayUI(true);
-        state.simTimer = setInterval(() => {
-          state.simProgress += 0.1;
-          if (state.simProgress >= state.duration) {
-            if (state.loop) {
-              state.simProgress = 0;
-            } else {
-              clearInterval(state.simTimer);
-              state.simPlaying = false;
-              state.simProgress = state.duration;
-              setPlayUI(false);
-            }
-          }
-          seekSlider.value = (state.simProgress / state.duration) * 100;
-          timeLabel.textContent = `${formatTime(state.simProgress)} / ${formatTime(state.duration)}`;
-        }, 100);
+    els.share.addEventListener("click", async () => {
+      if (!state.videoUrl) return;
+      try {
+        if (navigator.share) {
+          await navigator.share({
+            title: "Storm Breaker Studio video",
+            text: "Check out my AI-generated video!",
+            url: state.videoUrl
+          });
+        } else if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(state.videoUrl);
+          setLog("Video link copied to clipboard.");
+        } else {
+          setLog("Sharing is not supported by this browser.", true);
+        }
+      } catch (error) {
+        if (error.name !== "AbortError") setLog("Could not share the video.", true);
       }
+    });
+
+    // Poll fal.ai queue status, then fetch the completed result.
+    async function pollQueue(statusUrl, responseUrl, apiKey) {
+      const safeStatusUrl = falQueueUrl(statusUrl);
+      const safeResponseUrl = falQueueUrl(responseUrl);
+      const maxAttempts = 180;
+
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        await sleep(3000);
+
+        const response = await fetch(safeStatusUrl, {
+          headers: { Authorization: `Key ${apiKey}` }
+        });
+        const status = await parseResponse(response);
+
+        if (status.status === "COMPLETED") {
+          const resultResponse = await fetch(safeResponseUrl, {
+            headers: { Authorization: `Key ${apiKey}` }
+          });
+          return await parseResponse(resultResponse);
+        }
+
+        if (status.status === "FAILED") {
+          throw new Error(status.error || status.error_message || "The video generation failed.");
+        }
+
+        if (status.status !== "IN_QUEUE" && status.status !== "IN_PROGRESS") {
+          throw new Error(`Unexpected queue status: ${status.status || "unknown"}`);
+        }
+
+        if (status.status === "IN_QUEUE") {
+          const position = Number.isFinite(status.queue_position) ? ` · position ${status.queue_position}` : "";
+          els.overlayText.textContent = `Waiting in queue${position}...`;
+        } else {
+          els.overlayText.textContent = "Rendering your video...";
+        }
+      }
+      throw new Error("Timed out waiting for the video. Check your fal.ai queue before submitting again.");
     }
 
-    videoPlayer.addEventListener("timeupdate", () => {
-      if (!videoPlayer.duration) return;
-      seekSlider.value = (videoPlayer.currentTime / videoPlayer.duration) * 100;
-      timeLabel.textContent = `${formatTime(videoPlayer.currentTime)} / ${formatTime(videoPlayer.duration)}`;
-    });
+    async function generateVideo() {
+      if (state.generating) return;
 
-    videoPlayer.addEventListener("ended", () => {
-      if (!state.loop) setPlayUI(false);
-    });
-
-    seekSlider.addEventListener("input", () => {
-      const pct = Number(seekSlider.value) / 100;
-      if (videoStage.classList.contains("has-video") && videoPlayer.duration) {
-        videoPlayer.currentTime = pct * videoPlayer.duration;
-      } else {
-        state.simProgress = pct * state.duration;
-        timeLabel.textContent = `${formatTime(state.simProgress)} / ${formatTime(state.duration)}`;
-      }
-    });
-
-    centerPlayBtn.addEventListener("click", togglePlay);
-    barPlayBtn.addEventListener("click", togglePlay);
-    videoStage.addEventListener("click", (e) => {
-      if (e.target.closest("button") || genOverlay.classList.contains("active")) return;
-      if (videoStage.classList.contains("has-video")) togglePlay();
-    });
-
-    loopBtn.addEventListener("click", () => {
-      state.loop = !state.loop;
-      videoPlayer.loop = state.loop;
-      loopBtn.classList.toggle("active", state.loop);
-      showToast(state.loop ? "Loop enabled" : "Loop disabled");
-    });
-
-    document.getElementById("downloadBtn").addEventListener("click", () => {
-      if (!state.currentBlobUrl) {
-        showToast("Generate a live video first to download the MP4");
-        return;
-      }
-      const a = document.createElement("a");
-      a.href = state.currentBlobUrl;
-      a.download = `storm-breaker-${Date.now()}.mp4`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      showToast("Saved to your Downloads folder");
-    });
-
-    document.getElementById("extendBtn").addEventListener("click", () => {
-      state.duration = 10;
-      document.querySelectorAll("#durationGroup .seg-btn").forEach((b) => {
-        b.classList.toggle("active", b.dataset.dur === "10");
-      });
-      updateSpecLabels();
-      showToast("Length set to 10s");
-    });
-
-    document.getElementById("shareBtn").addEventListener("click", async () => {
-      const shareText = promptInput.value.trim() || previewTitle.textContent;
-      if (navigator.share) {
-        try {
-          await navigator.share({ title: "Storm Breaker Studio", text: shareText, url: location.href });
-        } catch {
-          /* cancelled */
-        }
-      } else if (navigator.clipboard) {
-        await navigator.clipboard.writeText(shareText);
-        showToast("Prompt copied to clipboard");
-      }
-    });
-
-    document.getElementById("remixBtn").addEventListener("click", () => {
-      promptInput.focus();
-      promptInput.scrollIntoView({ behavior: "smooth", block: "center" });
-      showToast("Ready to remix prompt");
-    });
-
-    // Prompt enhance
-    document.getElementById("enhanceBtn").addEventListener("click", () => {
-      const base = promptInput.value.trim() || "A futuristic city at sunset with flying cars and neon rain reflections";
-      const extras = "dramatic rim lighting, shallow depth of field, smooth slow camera push-in, rich contrast, crisp motion detail";
-      if (!base.toLowerCase().includes("rim lighting")) {
-        promptInput.value = `${base.replace(/[.,\s]+$/, "")}, ${extras}`;
-      }
-      showToast("Prompt enhanced for cinematic output");
-    });
-
-    // Style chips
-    document.getElementById("styleChips").addEventListener("click", (e) => {
-      const chip = e.target.closest(".style-chip");
-      if (!chip) return;
-      if (chip.id === "addCustomStyleBtn") {
-        const custom = prompt("Enter a custom visual style (e.g., Noir, Watercolor):");
-        if (custom && custom.trim()) {
-          const btn = document.createElement("button");
-          btn.className = "style-chip active";
-          btn.dataset.style = custom.trim();
-          btn.textContent = custom.trim();
-          document.querySelectorAll(".style-chip").forEach((c) => c.classList.remove("active"));
-          chip.before(btn);
-          state.style = custom.trim();
-        }
-        return;
-      }
-      document.querySelectorAll(".style-chip").forEach((c) => c.classList.remove("active"));
-      chip.classList.add("active");
-      state.style = chip.dataset.style;
-    });
-
-    // Aspect ratio & duration toggles
-    document.getElementById("aspectGroup").addEventListener("click", (e) => {
-      const btn = e.target.closest(".seg-btn");
-      if (!btn) return;
-      document.querySelectorAll("#aspectGroup .seg-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.ratio = btn.dataset.ratio;
-      updateSpecLabels();
-    });
-
-    document.getElementById("durationGroup").addEventListener("click", (e) => {
-      const btn = e.target.closest(".seg-btn");
-      if (!btn) return;
-      document.querySelectorAll("#durationGroup .seg-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.duration = Number(btn.dataset.dur);
-      updateSpecLabels();
-    });
-
-    modelSelect.addEventListener("change", updateApiMeta);
-
-    // Navigation
-    document.querySelectorAll(".nav-item").forEach((btn) => {
-      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-    });
-    document.getElementById("backBtn").addEventListener("click", () => switchTab("generate"));
-    document.getElementById("headerSettingsBtn").addEventListener("click", () => switchTab("settings"));
-
-    // Generate Video handler
-    generateBtn.addEventListener("click", async () => {
-      const rawPrompt = promptInput.value.trim();
-      if (!rawPrompt) {
-        promptInput.focus();
-        showToast("Describe your scene first");
+      const apiKey = getKey();
+      if (!apiKey) {
+        els.keyInput.value = "";
+        els.modal.classList.add("open");
+        setLog("Add your fal.ai API key in settings to continue.", true);
         return;
       }
 
-      const fullPrompt = `${rawPrompt} — ${state.style} style, aspect ratio ${state.ratio}`;
-      const token = (localStorage.getItem(STORAGE_KEYS.token) || "").trim();
-      const endpoint = (localStorage.getItem(STORAGE_KEYS.endpoint) || "").trim();
-
-      // Always save prompt entry to History
-      const entry = {
-        id: Date.now(),
-        prompt: rawPrompt,
-        style: state.style,
-        ratio: state.ratio,
-        duration: state.duration,
-        model: modelSelect.value,
-        createdAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-      };
-
-      previewTitle.textContent = rawPrompt.slice(0, 46) + (rawPrompt.length > 46 ? "…" : "");
-      previewSub.textContent = `${modelSelect.value} • ${state.style} • ${state.ratio}`;
-
-      if (!token || !endpoint) {
-        state.history.unshift(entry);
-        saveHistory();
-        stateBadge.textContent = "Saved • No API Key";
-        showToast("Saved to History. Add your API token & endpoint in Settings to render live video.");
+      const prompt = els.prompt.value.trim();
+      if (!prompt) {
+        setLog("Please describe the video you want to create.", true);
+        els.prompt.focus();
         return;
       }
 
-      generateBtn.disabled = true;
-      generateBtnLabel.textContent = "Generating...";
-      genOverlay.classList.add("active");
-      genOverlayText.textContent = `Sending to ${modelSelect.value}...`;
-      statusDot.classList.add("busy");
-      statusText.textContent = "Working";
-      stateBadge.textContent = "Rendering...";
+      const fullPrompt = prompt.includes(state.style)
+        ? prompt
+        : `${prompt}. ${state.style}`;
+
+      const resolution = $("resolutionSelect").value;
+
+      setGenerating(true);
+      setStatus("Working", "busy");
+      els.overlayText.textContent = "Submitting your request...";
+      setLog("Sending your prompt to Seedance 2.5 Flash...");
 
       try {
-        const res = await fetch(endpoint, {
+        const submitResponse = await fetch(`https://queue.fal.run/${MODEL}`, {
           method: "POST",
           headers: {
-            Authorization: `Bearer ${token}`,
+            Authorization: `Key ${apiKey}`,
             "Content-Type": "application/json"
           },
-          body: JSON.stringify({ inputs: fullPrompt })
+          body: JSON.stringify({
+            prompt: fullPrompt,
+            aspect_ratio: state.ratio,
+            duration: state.duration,
+            resolution,
+            generate_audio: true,
+            output_format: "mp4"
+          })
         });
 
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(errText.slice(0, 140) || `HTTP ${res.status}`);
+        const submitted = await parseResponse(submitResponse);
+        if (!submitted.status_url || !submitted.response_url) {
+          throw new Error("fal.ai did not return the expected queue URLs.");
         }
 
-        const contentType = res.headers.get("content-type") || "";
-        if (!contentType.startsWith("video/") && !contentType.includes("octet-stream")) {
-          const data = await res.text();
-          throw new Error(`Endpoint did not return video data (${data.slice(0, 80)})`);
-        }
+        setLog(`Request accepted${submitted.request_id ? ` · ID ${submitted.request_id}` : ""}. Waiting for rendering...`);
+        els.overlayText.textContent = "Waiting for a rendering slot...";
 
-        const blob = await res.blob();
-        if (state.currentBlobUrl) URL.revokeObjectURL(state.currentBlobUrl);
-        state.currentBlobUrl = URL.createObjectURL(blob);
+        const result = await pollQueue(submitted.status_url, submitted.response_url, apiKey);
+        const videoUrl = result.video?.url || result.output?.url || result.url;
 
-        clearInterval(state.simTimer);
-        state.simPlaying = false;
-        videoPlayer.src = state.currentBlobUrl;
-        videoStage.classList.add("has-video");
-        stateBadge.textContent = "Generated • Ready";
-        await videoPlayer.play().catch(() => {});
-        setPlayUI(!videoPlayer.paused);
+        if (!videoUrl) throw new Error("The completed response did not contain a video URL.");
 
-        state.history.unshift(entry);
-        saveHistory();
-        showToast("Video ready! Tap MP4 to download.");
-      } catch (err) {
-        stateBadge.textContent = "Error";
-        showToast(`Generation failed: ${err.message}`);
+        const parsedVideo = new URL(videoUrl);
+        if (parsedVideo.protocol !== "https:") throw new Error("fal.ai returned an invalid video URL.");
+
+        state.videoUrl = parsedVideo.href;
+        els.video.pause();
+        els.video.src = state.videoUrl;
+        els.video.load();
+        els.stage.classList.add("has-video");
+
+        els.play.disabled = false;
+        els.download.disabled = false;
+        els.fullscreen.disabled = false;
+        els.share.disabled = false;
+
+        setStatus("Ready");
+        setLog("Video generated successfully. Press play to watch it.");
+        try { await els.video.play(); } catch { updatePlayButton(); }
+
+      } catch (error) {
+        console.error("Storm Breaker generation error:", error);
+        setStatus("Error", "err");
+        setLog(`Error: ${error.message || "Something went wrong."}`, true);
       } finally {
-        generateBtn.disabled = false;
-        generateBtnLabel.textContent = "Generate Video";
-        genOverlay.classList.remove("active");
-        statusDot.classList.remove("busy");
-        statusText.textContent = "Ready";
+        setGenerating(false);
       }
-    });
-
-    // History rendering
-    function renderHistory() {
-      const container = document.getElementById("historyList");
-      if (!state.history.length) {
-        container.innerHTML = '<div class="empty-state">No generations yet. Enter a scene prompt and tap <strong>Generate Video</strong> to build your history.</div>';
-        return;
-      }
-      container.innerHTML = state.history.map((item) => `
-        <div class="history-card" data-id="${item.id}">
-          <div class="history-prompt">${escapeHtml(item.prompt)}</div>
-          <div class="history-meta">
-            <span>${escapeHtml(item.model)} • ${escapeHtml(item.style)} • ${escapeHtml(item.ratio)} • ${item.duration}s • ${escapeHtml(item.createdAt)}</span>
-            <div class="history-actions">
-              <button class="mini-pill-btn load-btn" type="button">Load</button>
-              <button class="mini-pill-btn danger del-btn" type="button">Delete</button>
-            </div>
-          </div>
-        </div>
-      `).join("");
     }
 
-    document.getElementById("historyList").addEventListener("click", (e) => {
-      const card = e.target.closest(".history-card");
-      if (!card) return;
-      const id = Number(card.dataset.id);
-      const item = state.history.find((h) => h.id === id);
-      if (!item) return;
+    els.generate.addEventListener("click", generateVideo);
+    els.regen.addEventListener("click", generateVideo);
 
-      if (e.target.classList.contains("del-btn")) {
-        state.history = state.history.filter((h) => h.id !== id);
-        saveHistory();
-        renderHistory();
-      } else if (e.target.classList.contains("load-btn")) {
-        promptInput.value = item.prompt;
-        state.style = item.style;
-        state.ratio = item.ratio;
-        state.duration = item.duration;
-        modelSelect.value = item.model;
-        document.querySelectorAll(".style-chip").forEach((c) => {
-          c.classList.toggle("active", c.dataset.style === item.style);
-        });
-        document.querySelectorAll("#aspectGroup .seg-btn").forEach((b) => {
-          b.classList.toggle("active", b.dataset.ratio === item.ratio);
-        });
-        document.querySelectorAll("#durationGroup .seg-btn").forEach((b) => {
-          b.classList.toggle("active", Number(b.dataset.dur) === item.duration);
-        });
-        updateSpecLabels();
-        switchTab("generate");
-        showToast("Prompt loaded");
-      }
+    els.video.addEventListener("error", () => {
+      if (state.videoUrl) setLog("The video URL was generated, but playback failed. Try opening or downloading it.", true);
     });
 
-    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
-      if (!state.history.length) return;
-      state.history = [];
-      saveHistory();
-      renderHistory();
-      showToast("History cleared");
-    });
-
-    // Library rendering
-    function renderLibrary() {
-      const grid = document.getElementById("libraryGrid");
-      grid.innerHTML = PRESETS.map((p, idx) => `
-        <div class="lib-card" data-idx="${idx}">
-          <div class="lib-thumb" style="background:${p.bg};">${escapeHtml(p.style)}</div>
-          <div class="lib-body">
-            <div class="lib-title">${escapeHtml(p.title)}</div>
-            <div class="lib-desc">${escapeHtml(p.prompt)}</div>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    document.getElementById("libraryGrid").addEventListener("click", (e) => {
-      const card = e.target.closest(".lib-card");
-      if (!card) return;
-      const preset = PRESETS[Number(card.dataset.idx)];
-      if (!preset) return;
-      promptInput.value = preset.prompt;
-      previewTitle.textContent = preset.title;
-      document.querySelectorAll(".style-chip").forEach((c) => {
-        c.classList.toggle("active", c.dataset.style === preset.style);
-      });
-      state.style = preset.style;
-      switchTab("generate");
-      showToast(`Loaded "${preset.title}"`);
-    });
-
-    // Settings
-    hfKeyInput.value = localStorage.getItem(STORAGE_KEYS.token) || "";
-    endpointInput.value = localStorage.getItem(STORAGE_KEYS.endpoint) || "";
-
-    document.getElementById("saveSettingsBtn").addEventListener("click", () => {
-      const token = hfKeyInput.value.trim();
-      const endpoint = endpointInput.value.trim();
-      if (token) localStorage.setItem(STORAGE_KEYS.token, token);
-      else localStorage.removeItem(STORAGE_KEYS.token);
-      if (endpoint) localStorage.setItem(STORAGE_KEYS.endpoint, endpoint);
-      else localStorage.removeItem(STORAGE_KEYS.endpoint);
-      updateApiMeta();
-      showToast("Settings saved on this device");
-      switchTab("generate");
-    });
-
-    document.getElementById("wipeSettingsBtn").addEventListener("click", () => {
-      localStorage.removeItem(STORAGE_KEYS.token);
-      localStorage.removeItem(STORAGE_KEYS.endpoint);
-      hfKeyInput.value = "";
-      endpointInput.value = "";
-      updateApiMeta();
-      showToast("Saved token & endpoint removed");
-    });
-
-    // Init
-    renderLibrary();
-    updateSpecLabels();
-    updateApiMeta();
+    // Initial UI state
+    els.keyInput.value = getKey();
+    setStatus("Ready");
+    setLog("Idle. Ready to generate.");
   </script>
 </body>
 </html>
